@@ -45,6 +45,25 @@ h1{font:400 clamp(40px,8vw,72px)/1 Bungee,system-ui,sans-serif;margin:0 0 4px;co
 #pct{font:400 15px Bungee,sans-serif;min-width:3.2em;white-space:nowrap}
 #pz{position:fixed;top:max(6px,env(safe-area-inset-top,0px));right:max(8px,env(safe-area-inset-right,0px));z-index:6;width:44px;height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font:400 18px Bungee,sans-serif;cursor:pointer}
 #pm{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:4;font:400 13px Bungee,sans-serif;background:#ff4fb8;padding:4px 10px;border-radius:9px;pointer-events:none}
+#ed{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(5,8,30,.9);border-top:2px solid rgba(255,255,255,.2);padding:6px max(10px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+#edTop{position:fixed;left:0;right:0;top:0;z-index:6;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:rgba(5,8,30,.9);padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))}
+.tools{display:flex;gap:4px;overflow-x:auto}
+.tool{all:unset;cursor:pointer;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:54px;padding:5px;border-radius:10px;border:2px solid transparent;font:800 12px Nunito,sans-serif;color:#fff}
+.tool i{display:block;width:26px;height:26px}
+.tool[aria-pressed=true]{border-color:#b6ff3c;background:rgba(182,255,60,.15)}
+.sb{all:unset;cursor:pointer;font:400 13px Bungee,sans-serif;padding:9px 11px;border-radius:10px;background:#2a3170;border:2px solid rgba(255,255,255,.25);white-space:nowrap}
+.sb.go{background:#46c41a}
+#edName{font:700 16px Nunito,sans-serif;padding:8px 10px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:#11163d;color:#fff;width:min(200px,40vw)}
+#edMsg{font-weight:800;color:#ffe14d}
+.my{margin-top:22px}
+.my h2{font:400 22px Bungee,sans-serif;margin:0 0 10px}
+.mine{display:grid;gap:8px;margin-top:10px}
+.mi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 12px}
+.mi b{flex:1;min-width:8em;font-weight:900}
+.mi .btn{padding:9px 14px;font-size:14px}
+#codeBox{z-index:8}
+#codeBox .box{max-width:600px}
+textarea{width:100%;min-height:100px;font:14px/1.4 ui-monospace,monospace;background:#11163d;color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:10px;padding:8px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -57,15 +76,20 @@ h1{font:400 clamp(40px,8vw,72px)/1 Bungee,system-ui,sans-serif;margin:0 0 4px;co
 <div class="ov" id="menu">
   <div class="box">
     <h1>Cube Rush</h1>
-    <p class="tag">7 levels · cube, ship, orbs, pads, small spikes and triple spikes</p>
+    <p class="tag">8 levels · cube, ship, orbs, pads, small spikes and triple spikes</p>
     <div class="grid" id="levels"></div>
     <div class="row">
       <button class="btn" id="practice" aria-pressed="false">Practice: off</button>
       <button class="btn" id="sound" aria-pressed="false">Sound: on</button>
     </div>
+    <div class="my"><h2>Your levels</h2><div class="row" style="margin-top:0"><button class="btn go" id="newLv">Create level</button><button class="btn" id="importBtn">Import code</button></div><div class="mine" id="mine"></div></div>
     <p class="help">Jump: Space, ↑, click or tap. Hold to keep jumping. Tap or hold while touching an orb to jump again. Pads launch you by themselves. In the ship, hold to fly up and let go to go down. Esc pauses.</p>
   </div>
 </div>
+
+<div id="edTop" hidden><input id="edName" maxlength="24" aria-label="Level name"><button class="sb" id="edL" aria-label="Scroll left">◀</button><button class="sb" id="edR" aria-label="Scroll right">▶</button><button class="sb go" id="edTest">Test</button><button class="sb" id="edSave">Save</button><button class="sb" id="edShare">Share code</button><button class="sb" id="edClear">Clear</button><button class="sb" id="edExit">Exit</button><span id="edMsg"></span></div>
+<div id="ed" hidden><div class="tools" id="tools"></div></div>
+<div class="ov center" id="codeBox" hidden><div class="box"><p class="big" id="codeTitle">Level code</p><p id="codeHelp"></p><textarea id="codeTxt" aria-label="Level code"></textarea><div class="row"><button class="btn go" id="codeGo">Copy</button><button class="btn" id="codeClose">Close</button></div><p id="codeMsg"></p></div></div>
 
 <div class="ov center" id="pause" hidden>
   <div class="box">
@@ -110,12 +134,14 @@ const LEVELS=[
  {name:'Echo Valley',stars:3,seed:41,hue:140,bpm:140,root:52,n:36,ships:2,len:70,gap:3.9,space:2,pool:['s2','s3','pit','smallPlat','yorb','porb','ypad','stairs','platTriple'],must:['small']},
  {name:'Spike Garden',stars:4,seed:53,hue:15,bpm:146,root:54,n:38,ships:2,len:80,gap:3.6,space:1.5,pool:['s3','s3','s2','platTriple','pit','yorb','porb','small','ypad'],must:['ppad']},
  {name:'Thunder Run',stars:5,seed:67,hue:48,bpm:152,root:56,n:42,ships:2,len:90,gap:3.4,space:1,pool:['s3','s3','platTriple','pit','yorb','porb','smallPlat','ypad','s2'],must:['small','ppad']},
- {name:'Rocket Hop',stars:6,seed:79,hue:320,bpm:156,root:53,n:42,ships:3,len:90,gap:3.2,space:1,pool:['s3','platTriple','pit','yorb','porb','smallPlat','ypad','s3','stairs'],must:['small','ppad']}
+ {name:'Rocket Hop',stars:6,seed:79,hue:320,bpm:156,root:53,n:42,ships:3,len:90,gap:3.2,space:1,pool:['s3','platTriple','pit','yorb','porb','smallPlat','ypad','s3','stairs'],must:['small','ppad']},
+ {name:'Stone Summit',stars:7,seed:97,hue:255,bpm:150,root:50,n:44,ships:2,len:90,gap:3.3,space:1,pool:['tower','floatPlats','hills','lowCeil','platTriple','s3','yorb','porb','pit','ypad'],must:['small','ppad']}
 ];
+[['hills'],['hills','lowCeil'],['hills','lowCeil','floatPlats'],['hills','tower','floatPlats'],['tower','floatPlats','lowCeil'],['tower','floatPlats','hills','lowCeil'],['tower','floatPlats','hills','lowCeil']].forEach((a,i)=>LEVELS[i].pool.push(...a,...a,'stairs','plat'));
 
 function rng(s){return()=>(s=s*16807%2147483647)/2147483647}
 function build(L){
- const r=rng(L.seed),o=[],ships=[];let X=14;
+ const r=rng(L.seed),o=[],ships=[],marks=[];let X=14;
  const B=(x,y,w,h)=>o.push({t:'b',x,y,w,h}),S=(x,y)=>o.push({t:'s',x,y,w:1,h:1}),SS=(x,y)=>o.push({t:'ss',x,y,w:1,h:.5});
  const O=(x,y,t)=>o.push({t,x:x-.5,y:y-.5,w:1,h:1}),P=(x,y,t)=>o.push({t,x,y,w:1,h:.3}),PT=(x,m)=>o.push({t:'P',m,x,y:0,w:1,h:3.4});
  const C={
@@ -132,17 +158,23 @@ function build(L){
   porb(){for(let i=0;i<5;i++)S(X+2+i,0);O(X+3.6,2.7,'po');X+=14},
   ypad(){P(X,0,'yp');B(X+4,0,5,3);X+=19},
   ppad(){P(X,0,'pp');S(X+2,0);X+=9},
+  pillarHop(){for(const a of [0,5,10])B(X+a,0,2,1);for(const a of [2,3,4,7,8,9])SS(X+a,0);X+=17},
+  hills(){B(X,0,4,1);B(X+4,0,6,2);S(X+7,2);B(X+10,0,4,1);X+=19},
+  floatPlats(){B(X,0,3,1);for(const a of [5,10,15])B(X+a,.5,3,.5);for(const a of [3,4,8,9,13,14])SS(X+a,0);X+=24},
+  lowCeil(){B(X,3.2,14,1.5);S(X+4,0);S(X+9,0);X+=18},
+  tower(){B(X,0,3,1);B(X+3,0,3,2);B(X+6,0,8,3);S(X+10,3);B(X+14,0,3,2);B(X+17,0,3,1);X+=25},
   ship(){PT(X,'ship');ships.push([X,X+L.len]);let c=4.5;const g=L.gap;
    for(let px=X+10;px<X+L.len-6;px+=9){c=Math.max(g/2+.8,Math.min(CEIL-g/2-.8,c+(r()*2-1)*1.8));const lo=c-g/2,hi=c+g/2;B(px,0,1.5,lo);B(px,hi,1.5,CEIL-hi)}
    PT(X+L.len,'cube');X+=L.len+10}
  };
+ if(L.seq){L.seq.forEach(c=>{marks.push({c,x:X});C[c]();X+=L.space})}else{
  const seq=[];for(let i=0;i<L.n;i++)seq.push(L.pool[r()*L.pool.length|0]);
  seq[0]='s1';
  L.must.forEach((m,k)=>{seq[Math.floor((k+1)*L.n/(L.must.length+1))+1]=m});
  const shipAt=[];for(let k=1;k<=L.ships;k++)shipAt.push(Math.floor(k*L.n/(L.ships+1)));
- seq.forEach((c,i)=>{if(shipAt.includes(i)){C.ship();X+=L.space}C[c]();X+=L.space});
+ seq.forEach((c,i)=>{if(shipAt.includes(i)){C.ship();X+=L.space}marks.push({c,x:X});C[c]();X+=L.space});}
  o.sort((a,b)=>a.x-b.x);
- return{o,ships,end:X+8};
+ return{o,ships,marks,end:X+8};
 }
 
 /* save data */
@@ -157,27 +189,28 @@ function tone(f,t,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.ty
 function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);g.gain.setValueAtTime(.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)}
 function hat(t){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f).connect(g).connect(ac.destination);s.start(t)}
 const PROG=[0,-4,3,-2],ARP=[0,3,7,12,7,3,10,7];
-function beat(i,t){const L=LEVELS[cur],bar=(i/16|0)%4,s=i%16,r=L.root+PROG[bar];
+function beat(i,t){const L=meta,bar=(i/16|0)%4,s=i%16,r=L.root+PROG[bar];
  if(s%4===0)kick(t);if(s%2===1)hat(t);
  if(s%2===0)tone(hz(r-12),t,.14,'sawtooth',.07);
  if(s%2===0&&bar%2===(s/8|0)%2||s%4===2)tone(hz(r+12+ARP[(s+bar*3)%8]),t,.12,'square',.035)}
 function startMusic(){if(!ac||muted){music=false;return}try{ac.resume()}catch(e){}nextT=ac.currentTime+.05;stepI=0;music=true}
-function pumpMusic(){if(!music||!ac||muted||state!=='play')return;const sp=60/LEVELS[cur].bpm/4;if(nextT<ac.currentTime)nextT=ac.currentTime+.02;while(nextT<ac.currentTime+.12){beat(stepI,nextT);nextT+=sp;stepI++}}
+function pumpMusic(){if(!music||!ac||muted||state!=='play')return;const sp=60/meta.bpm/4;if(nextT<ac.currentTime)nextT=ac.currentTime+.02;while(nextT<ac.currentTime+.12){beat(stepI,nextT);nextT+=sp;stepI++}}
 
 /* game state */
-let state='menu',cur=0,lvl=null,p=null,camX=0,camY=0,attempt=1,deadT=0,parts=[],practice=false,cp=null,held=false,buf=0,winT=0;
+let meta=null,testing=false,state='menu',cur=0,lvl=null,p=null,camX=0,camY=0,attempt=1,deadT=0,parts=[],practice=false,cp=null,held=false,buf=0,winT=0;
 function reset(fromCP){
  lvl.o.forEach(o=>{if(!fromCP||!cp||o.x>cp.x)o.used=false});
  p={x:0,y:0,vy:0,mode:'cube',g:true,rot:0,dead:false};
  if(fromCP&&cp){p.x=cp.x;p.y=cp.y;p.mode=cp.mode;camY=cp.camY}else{camY=0;cp=null}
  camX=p.x-(W/T)*.3;parts=[];deadT=0;buf=0;startMusic();
 }
-function play(i){cur=i;lvl=build(LEVELS[i]);attempt=1;cp=null;reset(false);state='play';show()}
+function play(i){cur=i;meta=LEVELS[i];testing=false;lvl=build(LEVELS[i]);attempt=1;cp=null;reset(false);state='play';show()}
 function show(){
+ $('edTop').hidden=$('ed').hidden=state!=='edit';$('tomenu').textContent=$('tomenu2').textContent=testing?'Back to editor':'Menu';
  $('menu').hidden=state!=='menu';$('pause').hidden=state!=='pause';$('win').hidden=state!=='win';
  $('hud').hidden=$('pz').hidden=!(state==='play'||state==='pause');$('pm').hidden=!(practice&&state==='play');
  ['practice','practice2'].forEach(id=>{$(id).setAttribute('aria-pressed',practice);$(id).textContent='Practice: '+(practice?'on':'off')});
- if(state==='menu')renderMenu();
+ if(state==='menu'){renderMenu();renderMine()}
 }
 function renderMenu(){
  $('levels').innerHTML=LEVELS.map((L,i)=>{const b=best[i]||0;return `<button class="lv" data-l="${i}" style="--c:hsl(${L.hue} 65% 32%)"><b>${L.name}</b><span class="st">${'★'.repeat(L.stars)}</span><span class="bar"><i style="width:${b}%"></i></span><small>${b>=100?'Complete!':'Best '+b+'%'}</small></button>`}).join('');
@@ -185,12 +218,12 @@ function renderMenu(){
 function die(){
  if(p.dead)return;p.dead=true;deadT=0;music=false;
  for(let i=0;i<26;i++){const a=Math.random()*6.28,s=3+Math.random()*9;parts.push({x:p.x+.5,y:p.y+.5,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.6+Math.random()*.4,c:i%2?'#b6ff3c':'#2fe6ff'})}
- if(!practice){const pc=Math.floor(Math.min(1,p.x/lvl.end)*100);if(pc>(best[cur]||0)){best[cur]=pc;saveBest()}}
+ if(!practice&&!meta.custom){const pc=Math.floor(Math.min(1,p.x/lvl.end)*100);if(pc>(best[cur]||0)){best[cur]=pc;saveBest()}}
 }
 function win(){
- state='win';music=false;if(!practice){best[cur]=100;saveBest()}
- $('winTxt').textContent=LEVELS[cur].name+' · '+attempt+(attempt===1?' attempt':' attempts')+(practice?' (practice)':'');
- $('next').hidden=cur>=LEVELS.length-1;show();
+ state='win';music=false;if(!practice&&!meta.custom){best[cur]=100;saveBest()}
+ $('winTxt').textContent=meta.name+' · '+attempt+(attempt===1?' attempt':' attempts')+(practice?' (practice)':'');
+ $('next').hidden=!!meta.custom||cur>=LEVELS.length-1;show();
 }
 const ov=(ax,ay,aw,ah,b)=>ax<b.x+b.w&&ax+aw>b.x&&ay<b.y+b.h&&ay+ah>b.y;
 function step(dt){
@@ -231,14 +264,15 @@ function step(dt){
 /* drawing */
 const sx=x=>(x-camX)*T,sy=y=>GY-(y-camY)*T;
 function draw(){
- const L=LEVELS[cur],h=L.hue;
+ const L=meta||LEVELS[0],h=L.hue;
  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,`hsl(${h} 70% 30%)`);g.addColorStop(1,`hsl(${h} 80% 13%)`);cx.fillStyle=g;cx.fillRect(0,0,W,H);
  cx.strokeStyle='rgba(255,255,255,.06)';cx.lineWidth=2;const q=T*3,ox=-(camX*T*.2)%q;
  for(let x=ox-q;x<W+q;x+=q)for(let y=((camY*T*.2)%q)-q;y<H;y+=q)cx.strokeRect(x+8,y+8,q-16,q-16);
  if(!lvl)return;
  const gy=sy(0);cx.fillStyle=`hsl(${h} 75% 16%)`;cx.fillRect(0,gy,W,H-gy);cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(0,gy,W,2);
  for(const[a,b]of lvl.ships){if(sx(b)<0||sx(a)>W)continue;cx.fillStyle=`hsl(${h} 75% 16%)`;cx.fillRect(sx(a),0,(b-a)*T,sy(CEIL));cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(sx(a),sy(CEIL)-2,(b-a)*T,2)}
- cx.font=`400 ${Math.round(T*.9)}px Bungee,sans-serif`;cx.fillStyle='rgba(255,255,255,.9)';cx.textAlign='center';cx.fillText('Attempt '+attempt,sx(8),sy(5));
+ if(state==='edit'){cx.strokeStyle='rgba(255,255,255,.13)';cx.lineWidth=1;cx.beginPath();for(let x=Math.floor(camX);x<camX+W/T+1;x++){cx.moveTo(sx(x),sy(12));cx.lineTo(sx(x),sy(0))}for(let y=0;y<=12;y++){cx.moveTo(0,sy(y));cx.lineTo(W,sy(y))}cx.stroke();cx.fillStyle='#4dff88';cx.fillRect(sx(0)-2,sy(12),3,sy(0)-sy(12))}
+ else{cx.font=`400 ${Math.round(T*.9)}px Bungee,sans-serif`;cx.fillStyle='rgba(255,255,255,.9)';cx.textAlign='center';cx.fillText('Attempt '+attempt,sx(8),sy(5))}
  const now=performance.now()/1000;
  for(const o of lvl.o){
   if(o.x+o.w<camX-1)continue;if(sx(o.x)>W+T)break;
@@ -270,7 +304,7 @@ function frame(t){
   const pc=Math.floor(Math.min(1,Math.max(0,p.x/lvl.end))*100);$('prog').firstChild.style.width=pc+'%';$('pct').textContent=pc+'%';
   pumpMusic();
  }
- if(!lvl){lvl=build(LEVELS[0]);p={x:4,y:1.6,vy:0,mode:'cube',g:false,rot:.5,dead:false};camX=0}
+ if(!lvl){meta=LEVELS[0];lvl=build(LEVELS[0]);p={x:4,y:1.6,vy:0,mode:'cube',g:false,rot:.5,dead:false};camX=0}
  if(state==='menu'){p.x+=SPEED*dt*.5;p.rot+=dt*3;camX=p.x-(W/T)*.3;if(p.x>lvl.end-10)p.x=4}
  draw();requestAnimationFrame(frame);
 }
@@ -279,9 +313,11 @@ requestAnimationFrame(frame);
 /* input */
 function press(){initAudio();if(state!=='play')return;if(!held)buf=.15;held=true}
 function release(){held=false}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();press()});
-window.addEventListener('pointerup',release);window.addEventListener('pointercancel',release);
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='edit')edDown(e);else press()});
+cv.addEventListener('pointermove',e=>{if(state==='edit')edMove(e)});
+window.addEventListener('pointerup',()=>{release();drag=null;paint=false});window.addEventListener('pointercancel',release);
 window.addEventListener('keydown',e=>{
+ if(state==='edit'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')&&e.target.tagName!=='INPUT'){camX=Math.max(-4,camX+(e.code==='ArrowLeft'?-5:5));return}
  if(['Space','ArrowUp','KeyW'].includes(e.code)&&state==='play'){e.preventDefault();if(!e.repeat)press()}
  if(e.code==='Escape'){if(state==='play'){state='pause';music=false;show()}else if(state==='pause'){state='play';startMusic();show()}}
 });
@@ -293,8 +329,59 @@ $('sound').onclick=()=>{muted=!muted;$('sound').textContent='Sound: '+(muted?'of
 $('pz').onclick=()=>{if(state==='play'){state='pause';music=false;held=false;show()}};
 $('resume').onclick=()=>{state='play';startMusic();show()};
 $('restart').onclick=()=>{attempt=1;cp=null;reset(false);state='play';show()};
-$('tomenu').onclick=$('tomenu2').onclick=()=>{state='menu';music=false;show()};
-$('again').onclick=()=>play(cur);$('next').onclick=()=>play(Math.min(cur+1,LEVELS.length-1));
+$('tomenu').onclick=$('tomenu2').onclick=()=>{music=false;if(testing){testing=false;enterEdit()}else{state='menu';show()}};
+$('again').onclick=()=>{if(meta.custom){lvl=customLvl(meta.o);attempt=1;cp=null;reset(false);state='play';show()}else play(cur)};$('next').onclick=()=>play(Math.min(cur+1,LEVELS.length-1));
+/* level editor */
+const DIM={b:[1,1],s:[1,1],ss:[1,.5],yo:[1,1],po:[1,1],yp:[1,.3],pp:[1,.3]};
+function mk(t,x,y){if(!Number.isFinite(x)||!Number.isFinite(y))return null;if(t==='ship'||t==='cube')return{t:'P',m:t,x,y,w:1,h:3.4};const d=DIM[t];return d?{t,x,y,w:d[0],h:d[1]}:null}
+function customLvl(src){const o=src.map(a=>mk(a[0],a[1],a[2])).filter(Boolean).sort((a,b)=>a.x-b.x);const ships=[];let s0=null;
+ for(const q of o)if(q.t==='P'){if(q.m==='ship'&&s0===null)s0=q.x;else if(q.m==='cube'&&s0!==null){ships.push([s0,q.x]);s0=null}}
+ const end=Math.max(30,(o.length?Math.max(...o.map(q=>q.x)):0)+12);if(s0!==null)ships.push([s0,end]);return{o,ships,marks:[],end}}
+let custom=[];try{custom=JSON.parse(localStorage.getItem('cuberush-custom')||'[]');if(!Array.isArray(custom))custom=[]}catch(e){custom=[]}
+const saveCustom=()=>{try{localStorage.setItem('cuberush-custom',JSON.stringify(custom));return true}catch(e){return false}};
+let ed={objs:[],name:'My level',id:null,tool:'b',camX:-2},drag=null,paint=false,lastT='',clearArm=0,delArm=null,codeMode='share';
+const EDMETA=n=>({name:n||'My level',hue:230,bpm:140,root:55,custom:true});
+const ICON={b:'<rect x="3" y="3" width="20" height="20" fill="#000" stroke="#fff" stroke-width="2"/>',s:'<path d="M3 23L13 3L23 23Z" fill="#000" stroke="#fff" stroke-width="2"/>',ss:'<path d="M3 23L13 13L23 23Z" fill="#000" stroke="#fff" stroke-width="2"/>',yo:'<circle cx="13" cy="13" r="8" fill="#ffe14d"/>',po:'<circle cx="13" cy="13" r="8" fill="#ff4fd8"/>',yp:'<path d="M2 22Q13 8 24 22Z" fill="#ffe14d"/>',pp:'<path d="M2 22Q13 8 24 22Z" fill="#ff4fd8"/>',ship:'<ellipse cx="13" cy="13" rx="6" ry="11" fill="none" stroke="#ff4fd8" stroke-width="3"/>',cube:'<ellipse cx="13" cy="13" rx="6" ry="11" fill="none" stroke="#4dff88" stroke-width="3"/>',erase:'<path d="M5 5L21 21M21 5L5 21" stroke="#ff5a5a" stroke-width="3"/>',move:'<path d="M13 2v22M2 13h22M13 2l-4 4M13 2l4 4M13 24l-4-4M13 24l4-4M2 13l4-4M2 13l4 4M24 13l-4-4M24 13l-4 4" stroke="#fff" stroke-width="2" fill="none"/>'};
+const TOOLS=[['b','Block'],['s','Spike'],['ss','Small'],['yo','Y orb'],['po','P orb'],['yp','Y pad'],['pp','P pad'],['ship','Ship'],['cube','Cube'],['erase','Erase'],['move','Move']];
+$('tools').innerHTML=TOOLS.map(([k,l])=>`<button class="tool" data-t="${k}" aria-pressed="${k===ed.tool}"><i><svg viewBox="0 0 26 26" width="26" height="26">${ICON[k]}</svg></i>${l}</button>`).join('');
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;ed.tool=b.dataset.t;document.querySelectorAll('.tool').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+const msg=t=>{$('edMsg').textContent=t};
+function enterEdit(){state='edit';meta=EDMETA(ed.name);lvl=customLvl(ed.objs);p={x:0,y:0,vy:0,mode:'cube',g:true,rot:0,dead:false};camX=ed.camX;camY=-1;parts=[];$('edName').value=ed.name;msg('');show()}
+function tileAt(e){const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;return{px,py,x:Math.floor(camX+px/T),y:Math.floor((GY-py)/T+camY)}}
+function applyAt(q){if(q.x<0||q.y<0||q.y>11)return;const key=q.x+','+q.y;if(key===lastT)return;lastT=key;
+ ed.objs=ed.objs.filter(a=>!(a[1]===q.x&&a[2]===q.y));
+ if(ed.tool!=='erase'){if(ed.objs.length>=4000){msg('Level is full');return}ed.objs.push([ed.tool,q.x,q.y])}
+ lvl=customLvl(ed.objs)}
+function edDown(e){const q=tileAt(e);lastT='';if(ed.tool==='move')drag={px:q.px,py:q.py,cx:camX,cy:camY};else{paint=true;applyAt(q)}}
+function edMove(e){const q=tileAt(e);if(drag){camX=Math.max(-4,drag.cx-(q.px-drag.px)/T);camY=Math.max(-2,Math.min(8,drag.cy+(q.py-drag.py)/T))}else if(paint&&['b','erase','s','ss'].includes(ed.tool))applyAt(q)}
+$('newLv').onclick=()=>{ed={objs:[],name:'My level',id:null,tool:ed.tool,camX:-2};enterEdit();msg('Pick a tool, then tap the grid')};
+$('edL').onclick=()=>{camX=Math.max(-4,camX-10)};$('edR').onclick=()=>{camX+=10};
+$('edName').oninput=e=>{ed.name=e.target.value.slice(0,24)};
+$('edTest').onclick=()=>{initAudio();ed.camX=camX;meta=EDMETA(ed.name);meta.o=ed.objs;lvl=customLvl(ed.objs);testing=true;attempt=1;cp=null;reset(false);state='play';show()};
+$('edSave').onclick=()=>{if(!ed.id)ed.id=Date.now();const rec={id:ed.id,n:ed.name||'My level',o:ed.objs.map(a=>a.slice())};const i=custom.findIndex(c=>c.id===ed.id);if(i>=0)custom[i]=rec;else custom.push(rec);msg(saveCustom()?'Saved!':'Could not save here. Use Share code.')};
+$('edShare').onclick=()=>openCode('share',{n:ed.name||'My level',o:ed.objs});
+$('edClear').onclick=()=>{if(Date.now()-clearArm<2500){ed.objs=[];lvl=customLvl(ed.objs);clearArm=0;msg('Cleared')}else{clearArm=Date.now();msg('Tap Clear again to erase everything')}};
+$('edExit').onclick=()=>{ed.camX=camX;meta=LEVELS[0];lvl=build(LEVELS[0]);p={x:4,y:1.6,vy:0,mode:'cube',g:false,rot:.5,dead:false};camY=0;state='menu';show()};
+const enc=d=>btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+function dec(s){const d=JSON.parse(decodeURIComponent(escape(atob(s.replace(/\s/g,'')))));if(!d||!Array.isArray(d.o))throw 0;
+ const o=d.o.filter(a=>Array.isArray(a)&&Number.isInteger(+a[1])&&Number.isInteger(+a[2])&&mk(a[0],+a[1],+a[2])).slice(0,4000).map(a=>[a[0],+a[1],+a[2]]);return{n:String(d.n||'Shared level').slice(0,24),o}}
+function openCode(mode,data){codeMode=mode;$('codeMsg').textContent='';
+ if(mode==='share'){$('codeTitle').textContent='Share code';$('codeHelp').textContent='Copy this code and send it to a friend. In the menu they tap Import code and paste it.';$('codeTxt').value=enc(data);$('codeGo').textContent='Copy'}
+ else{$('codeTitle').textContent='Import code';$('codeHelp').textContent='Paste a level code from a friend.';$('codeTxt').value='';$('codeGo').textContent='Import'}
+ $('codeBox').hidden=false}
+$('codeClose').onclick=()=>{$('codeBox').hidden=true};
+$('importBtn').onclick=()=>openCode('import');
+$('codeGo').onclick=async()=>{const t=$('codeTxt');
+ if(codeMode==='share'){t.select();try{await navigator.clipboard.writeText(t.value);$('codeMsg').textContent='Copied!'}catch(e){$('codeMsg').textContent='Select the code and copy it yourself.'}}
+ else{try{const d=dec(t.value);custom.push({id:Date.now(),n:d.n,o:d.o});saveCustom();$('codeBox').hidden=true;renderMine()}catch(e){$('codeMsg').textContent='That code does not work. Check you copied all of it.'}}};
+function renderMine(){const m=$('mine');m.textContent='';
+ if(!custom.length){const e0=document.createElement('p');e0.className='help';e0.style.margin='0';e0.textContent='No levels yet. Tap Create level to make one.';m.append(e0);return}
+ custom.forEach(c=>{const row=document.createElement('div');row.className='mi';const b=document.createElement('b');b.textContent=c.n+' · '+c.o.length+' objects';row.append(b);
+  for(const [k,l] of [['play','Play'],['edit','Edit'],['del','Delete']]){const bt=document.createElement('button');bt.className='btn'+(k==='play'?' go':'');bt.textContent=l;bt.dataset[k]=c.id;row.append(bt)}m.append(row)})}
+$('mine').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+(b.dataset.play||b.dataset.edit||b.dataset.del);const c=custom.find(c=>c.id===id);if(!c)return;
+ if(b.dataset.play){initAudio();meta=EDMETA(c.n);meta.o=c.o;testing=false;lvl=customLvl(c.o);attempt=1;cp=null;reset(false);state='play';show()}
+ else if(b.dataset.edit){ed={objs:c.o.map(a=>a.slice()),name:c.n,id:c.id,tool:ed.tool,camX:-2};enterEdit()}
+ else if(delArm===id){custom=custom.filter(x=>x.id!==id);saveCustom();delArm=null;renderMine()}else{delArm=id;b.textContent='Sure?'}});
 show();
 }
 </script>
