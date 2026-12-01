@@ -63,7 +63,7 @@ h1{font:400 clamp(40px,8vw,72px)/1 Bungee,system-ui,sans-serif;margin:0 0 4px;co
       <button class="btn" id="practice" aria-pressed="false">Practice: off</button>
       <button class="btn" id="sound" aria-pressed="false">Sound: on</button>
     </div>
-    <p class="help">Jump: Space, ↑, click or tap. Hold to keep jumping. Tap while touching an orb to jump again. Pads launch you by themselves. In the ship, hold to fly up and let go to go down. Esc pauses.</p>
+    <p class="help">Jump: Space, ↑, click or tap. Hold to keep jumping. Tap or hold while touching an orb to jump again. Pads launch you by themselves. In the ship, hold to fly up and let go to go down. Esc pauses.</p>
   </div>
 </div>
 
@@ -101,7 +101,7 @@ const ro=new ResizeObserver(resize);ro.observe(cv);resize();
 
 /* physics, in tiles and seconds */
 const SPEED=10.4,G=79.4,V0=18.3,CEIL=9,SA=42,SV=8.5;
-const POW={yo:V0*1.05,po:V0*.75,yp:V0*1.42,pp:V0*.95};
+const POW={yo:V0*1.05,po:V0*.9,yp:V0*1.42,pp:V0*.95};
 
 const LEVELS=[
  {name:'Neon Steps',stars:1,seed:11,hue:215,bpm:126,root:57,n:28,ships:1,len:60,gap:4.6,space:3,pool:['s1','s1','s2','small','plat','ppad','stairs','s2'],must:['s3','yorb','ypad','small']},
@@ -141,6 +141,7 @@ function build(L){
  L.must.forEach((m,k)=>{seq[Math.floor((k+1)*L.n/(L.must.length+1))+1]=m});
  const shipAt=[];for(let k=1;k<=L.ships;k++)shipAt.push(Math.floor(k*L.n/(L.ships+1)));
  seq.forEach((c,i)=>{if(shipAt.includes(i)){C.ship();X+=L.space}C[c]();X+=L.space});
+ o.sort((a,b)=>a.x-b.x);
  return{o,ships,end:X+8};
 }
 
@@ -215,7 +216,7 @@ function step(dt){
    const hb=o.t==='s'?{x:o.x+.35,y:o.y,w:.3,h:.5}:{x:o.x+.3,y:o.y,w:.4,h:.28};
    if(ov(p.x+.15,p.y+.15,.7,.7,hb))return die();
   }else if(o.t==='yo'||o.t==='po'){
-   if(!o.used&&buf>0&&Math.hypot(p.x-o.x,p.y-o.y)<1){o.used=true;buf=0;p.mode==='cube'?(p.vy=POW[o.t],p.g=false):(p.vy=SV)}
+   if(!o.used&&(buf>0||held)&&Math.hypot(p.x-o.x,p.y-o.y)<1.2){o.used=true;buf=0;p.mode==='cube'?(p.vy=POW[o.t],p.g=false):(p.vy=SV)}
   }else if(o.t==='yp'||o.t==='pp'){
    if(!o.used&&ov(p.x,p.y,1,1,o)){o.used=true;if(p.mode==='cube'){p.vy=POW[o.t];p.g=false}else p.vy=SV}
   }else if(o.t==='P'){
